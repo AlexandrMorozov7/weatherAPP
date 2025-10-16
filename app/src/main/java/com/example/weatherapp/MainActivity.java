@@ -1,8 +1,14 @@
 package com.example.weatherapp;
 
+import static android.widget.Toast.LENGTH_SHORT;
+
 import android.os.AsyncTask;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -23,6 +29,9 @@ import java.net.MalformedURLException;
 import java.net.URL;
 
 public class MainActivity extends AppCompatActivity {
+    private final String WEATHER_URL = "https://api.openweathermap.org/data/2.5/weather?q=%s&appid=78a425c16a2261cf860ecc12642d303f&lang=ru&units=metric";
+    private EditText editTextCity;
+    private static TextView textViewWeather;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -35,12 +44,25 @@ public class MainActivity extends AppCompatActivity {
             return insets;
         });
 
-        DownloadText taska = new DownloadText();
-        taska.execute("https://api.openweathermap.org/data/2.5/weather?q=%D0%9C%D0%BE%D1%81%D0%BA%D0%B2%D0%B0&appid=78a425c16a2261cf860ecc12642d303f");
+        editTextCity = findViewById(R.id.editTextTextCity);
+        textViewWeather = findViewById(R.id.textViewWeather);
 
 
 
 
+
+    }
+
+    public void onClickShowWeather(View view) {
+        String city = editTextCity.getText().toString().trim();
+        if(!city.isEmpty()){
+            DownloadText taska = new DownloadText();
+            String url = String.format(WEATHER_URL, city);
+            taska.execute(url);
+        }
+        else{
+            Toast.makeText(getApplicationContext(), "Введите название города", LENGTH_SHORT).show();
+        }
     }
 
 
@@ -57,16 +79,17 @@ public class MainActivity extends AppCompatActivity {
                 InputStreamReader reader = new InputStreamReader(inputStream);
                 BufferedReader buffer = new BufferedReader(reader);
                 String line = buffer.readLine();
-                while(line!=null){
+                while (line != null) {
                     result.append(line);
                     line = buffer.readLine();
                 }
             } catch (MalformedURLException e) {
                 throw new RuntimeException(e);
 
-            }
-            catch (IOException e) {
+            } catch (IOException e) {
                 throw new RuntimeException(e);
+            } finally {
+                urlConnection.disconnect();
             }
 
             return result.toString();
@@ -75,35 +98,18 @@ public class MainActivity extends AppCompatActivity {
         @Override
         protected void onPostExecute(String s) {
             super.onPostExecute(s);
-
             try {
                 JSONObject jsonObject = new JSONObject(s);
-                //Получить по ключу строку
-//                String name = jsonObject.getString("name");
-
-
-                // Получаем обьект из обьекта
-//                    JSONObject main = jsonObject.getJSONObject("main");
-//                    String temp = main.getString("temp");
-
-
-
-
-
-
-                // Получаем  обьект из массива JSON
-//                JSONArray jsonArray = jsonObject.getJSONArray("weather");
-//                JSONObject weather = jsonArray.getJSONObject(0);
-//                String main = weather.getString("main");
-//                String description = weather.getString("description");
-
-//                Log.i("My result", main + " " + description);
-
+                String name = jsonObject.getString("name");
+                JSONObject main =  jsonObject.getJSONObject("main");
+                String temp = main.getString("temp");
+                String description = jsonObject.getJSONArray("weather").getJSONObject(0).getString("description");
+                String weather = String.format("%s\nТемпература: %s\nНа улице: %s", name, temp, description);
+                textViewWeather.setText(weather);
             } catch (JSONException e) {
                 throw new RuntimeException(e);
             }
         }
     }
-
 
 }
